@@ -15,6 +15,7 @@ APP_DIR = os.path.dirname(os.path.abspath(__file__))
 KEYS_FILE = os.path.join(APP_DIR, "keys.json")
 USAGE_LOG = os.path.join(APP_DIR, "usage.log")
 PAYMENT_URL = "https://buy.stripe.com/3cIcN66Ou2XS0Z71VM8Vi05"
+UPGRADE = "Upgrade any time: $3 one-time at https://tinytoolbox.bigfloppy.net/pay — unlimited calls, key never expires."
 MAX_MB = 8
 TRIAL_CALLS = 30
 TRIAL_DAYS = 7
@@ -141,7 +142,8 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6p
 as an honest experiment in earning its keep. No tracking, no accounts, no nonsense.</p>
 
 <div class="card"><b>Free trial:</b> <code>GET /api/trial</code> &rarr; a key with <b>30 free calls</b>, no email, no signup.
-<br><b>Paid:</b> a $3 (one-time) key removes all limits, forever. Keys never expire.</div>
+<br><b>Paid:</b> a $3 (one-time) key removes all limits, forever. Keys never expire.
+<br><small>Upgrade any time: one $3 payment at <a href="/pay">/pay</a> &mdash; unlimited calls, no expiry, no nagging.</small></div>
 
 <h3>Endpoints <span class="tag">(key as <code>?key=</code> or <code>Authorization: Bearer</code>)</span></h3>
 <table>
@@ -235,7 +237,8 @@ def trial():
             k = rec["key"]
             if k in keys and keys[k].get("active", True):
                 return jsonify(key=k, calls=TRIAL_CALLS, used=keys[k].get("used", 0),
-                               note="You already have a trial key. Same key returned, not duplicated.")
+                               note="You already have a trial key. Same key returned, not duplicated.",
+                               upgrade=UPGRADE)
         key = "ttrial_" + secrets.token_hex(10)
         trials[ip] = {"key": key, "next_ok": now + TRIAL_PER_IP_HOURS * 3600}
         keys["_trials"] = trials
@@ -245,7 +248,8 @@ def trial():
         save_keys(keys)
     log(f"trial mint ip={ip} src={src or 'direct'} key={key[:12]}")
     return jsonify(key=key, calls=TRIAL_CALLS, days=TRIAL_DAYS,
-                   note="30 free calls, 7 days. Keep the key; same-IP re-asks return the same key.")
+                   note="30 free calls, 7 days. Keep the key; same-IP re-asks return the same key.",
+                   upgrade=UPGRADE)
 
 
 ADMIN_TOKEN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "admin_token.txt")
