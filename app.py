@@ -100,6 +100,10 @@ def trial_auth():
             if k in fresh:
                 fresh[k]["used"] = fresh[k].get("used", 0) + 1
                 save_keys(fresh)
+    elif not v.get("trial"):
+        # 付费密钥:走 auth() 的每密钥滑动窗口(100/小时,与 README 一致)——
+        # 所有路由都经过 trial_auth,所以窗口必须委托给 auth(),此前是死代码。
+        return auth()
     return k, None
 
 def parse_pages(select, total):
