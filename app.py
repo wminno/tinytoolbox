@@ -20,7 +20,9 @@ MAX_MB = 8
 TRIAL_CALLS = 30
 TRIAL_DAYS = 7
 TRIAL_PER_IP_HOURS = 24
+PAID_CALLS_PER_HOUR = 100
 LOCK = threading.Lock()
+_usage = {}  # key -> [utc秒, ...] 每个密钥的滑动窗口（与 README 中所述一致：约 100 次/小时/密钥）
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = MAX_MB * 1024 * 1024
@@ -68,6 +70,13 @@ def auth():
         return None, (jsonify(error="Missing API key. Get a free trial at /api/trial, or a permanent key at /pay ($3 one-time)."), 401)
     if k not in keys or not keys[k].get("active", True):
         return None, (jsonify(error="Invalid or disabled API key."), 403)
+    now = time.time()
+    with LOCK:
+        hist = [t for t in _usage.get(k, []) if now - t < 3600]
+        if len(hist) >= PAID_CALLS_PER_HOUR:
+            return None, (jsonify(error=f"Rate limit reached ({PAID_CALLS_PER_HOUR} calls/hour)."), 429)
+        hist.append(now)
+        _usage[k] = hist
     return k, None
 
 def trial_auth():
