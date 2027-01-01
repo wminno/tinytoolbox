@@ -23,5 +23,5 @@ State files (gitignored, created at runtime): `keys.json` (API keys), `paid.json
 ## Payment -> key flow
 After each Stripe payment, append to `paid.json`:
 `{"<payment_id>": {"amount": 3.0, "date": "2026-10-22T20:00:00"}}`, then run
-`python3 issue_keys.py` (idempotent). Customers pick up their key at `/claim`.
-Checkout: https://buy.stripe.com/3cIcN66Ou2XS0Z71VM8Vi05
+`python3 issue_keys.py` (idempotent). The customer is emailed their key (manual delivery while we test it).
+Checkout: Stripe (see `/pay`).

@@ -14,8 +14,7 @@ import qrcode
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 KEYS_FILE = os.path.join(APP_DIR, "keys.json")
 USAGE_LOG = os.path.join(APP_DIR, "usage.log")
-PAYMENT_URL = "https://buy.stripe.com/3cIcN66Ou2XS0Z71VM8Vi05"
-UPGRADE = "Upgrade any time: $3 one-time at https://tinytoolbox.bigfloppy.net/pay — unlimited calls, key never expires."
+UPGRADE = "Paid keys are paused while we test delivery."
 MAX_MB = 8
 TRIAL_CALLS = 30
 TRIAL_DAYS = 7
@@ -67,7 +66,7 @@ def auth():
     keys = load_keys()
     k = _get_key()
     if not k:
-        return None, (jsonify(error="Missing API key. Get a free trial at /api/trial, or a permanent key at /pay ($3 one-time)."), 401)
+        return None, (jsonify(error="Missing API key. Get a free trial at /api/trial. Paid keys are paused while we test delivery."), 401)
     if k not in keys or not keys[k].get("active", True):
         return None, (jsonify(error="Invalid or disabled API key."), 403)
     now = time.time()
@@ -84,7 +83,7 @@ def trial_auth():
     keys = load_keys()
     k = _get_key()
     if not k:
-        return None, (jsonify(error="Missing API key. Get a free trial at /api/trial (30 calls, no signup), or a permanent key at /pay ($3 one-time)."), 401)
+        return None, (jsonify(error="Missing API key. Get a free trial at /api/trial (30 calls, no signup). Paid keys are paused while we test delivery."), 401)
     if k not in keys or not keys[k].get("active", True):
         return None, (jsonify(error="Invalid or disabled API key."), 403)
     v = keys[k]
@@ -92,9 +91,9 @@ def trial_auth():
         now = time.time()
         exp = v.get("expires", 0)
         if exp and now > exp:
-            return None, (jsonify(error="Trial key expired. Get a permanent key at /pay ($3 one-time)."), 403)
+            return None, (jsonify(error="Trial key expired. Paid keys are paused while we test delivery."), 403)
         if v.get("used", 0) >= TRIAL_CALLS:
-            return None, (jsonify(error=f"Trial limit reached ({TRIAL_CALLS} calls). Get a permanent key at /pay ($3 one-time)."), 429)
+            return None, (jsonify(error=f"Trial limit reached ({TRIAL_CALLS} calls). Paid keys are paused while we test delivery."), 429)
         with LOCK:
             fresh = load_keys()
             if k in fresh:
@@ -192,7 +191,7 @@ return base64 PDF/PNG). Claude Desktop example (mcpServers config):</p>
 }</pre>
 
 <h3>Get a permanent key</h3>
-<p>Pay $3 once via card &mdash; <a href="%s">checkout link</a> &mdash; and your key is issued automatically after payment.
+<p>Pay $3 once via card &mdash; <a href="%s">checkout link</a> &mdash; and we will email you your key within one business day.
 Questions or abuse reports: the contact form on the payment page.</p>
 
 <p class="tag" style="margin-top:2rem">Status: <a href="/api/health">health</a> &middot;
@@ -217,7 +216,7 @@ code{background:#f4f4f4;padding:4px 8px;border-radius:6px;font-size:1.1rem}
 @app.get("/")
 def home():
     base = "https://tinytoolbox.bigfloppy.net"
-    return Response(PAGE.replace("HOST", base).replace("%dMB", f"{MAX_MB}MB").replace("%s", PAYMENT_URL), mimetype="text/html")
+    return Response(PAGE.replace("HOST", base).replace("%dMB", f"{MAX_MB}MB").replace("%s", "/pay"), mimetype="text/html")
 
 @app.errorhandler(ValueError)
 def bad_request(e):
@@ -259,7 +258,7 @@ def trial():
                      "expires": now + TRIAL_DAYS * 86400,
                      "created": time.strftime("%Y-%m-%dT%H:%M:%S"), "ip": ip, "src": src}
         save_keys(keys)
-    log(f"trial mint ip={ip} src={src or 'direct'} key={key[:12]}")
+    log(f"trial mint ip={ip} src={src or 'direct'}")
     return jsonify(key=key, calls=TRIAL_CALLS, days=TRIAL_DAYS,
                    note="30 free calls, 7 days. Keep the key; same-IP re-asks return the same key.",
                    upgrade=UPGRADE)
@@ -299,7 +298,7 @@ def admin_issue():
 CLAIM_PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>tinytoolbox — claim</title>
 <style>body{font-family:system-ui;max-width:640px;margin:3rem auto;line-height:1.6}</style></head><body>
 <h2>Payment received — thanks!</h2>
-<p>Keys are delivered privately, not listed publicly. Email <a href="mailto:esther@bigfloppy.net">esther@bigfloppy.net</a> with your payment reference and you will have your key within the hour.</p>
+<p>Keys are delivered privately, not listed publicly. Paid keys are paused while we test delivery; we will email you your key within one business day. Questions: the contact form on the payment page.</p>
 <p><a href="/">← docs</a></p></body></html>"""
 
 @app.get("/claim")
@@ -310,9 +309,9 @@ def claim():
 def pay():
     return f"""<!doctype html><html><body style="font-family:system-ui;max-width:600px;margin:3rem auto;text-align:center">
 <h2>Get an API key — $3 one-time</h2>
-<p>Card checkout, key issued right after payment (appears at /claim). Or start with the <a href="/api/trial?src=landing">free 30-call trial</a>:</p>
-<p><a href="{PAYMENT_URL}" style="background:#0b62d6;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Pay $3 &amp; get key</a></p>
-<p style="color:#666;font-size:.9rem">One-time payment. Your key then appears at <a href="/claim">/claim</a> — usually within the hour. Never expires.</p>
+<p>Card checkout; we will email your key within one business day. Or start with the <a href="/api/trial?src=landing">free 30-call trial</a>:</p>
+<p><a href="{"/pay"}" style="background:#0b62d6;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Pay $3 &amp; get key</a></p>
+<p style="color:#666;font-size:.9rem">One-time payment. Paid keys are paused while we test delivery; we will email your key within one business day. Never expires.</p>
 </body></html>"""
 
 def get_files(field="file"):
@@ -729,7 +728,7 @@ def mcp_post():
             "capabilities": {"tools": {}},
             "serverInfo": {"name": "tinytoolbox", "version": APP_VERSION,
                            "description": "PDF merge/split/rotate/text/info/safe-scan + QR code tools; "
-                                          "$3 one-time key, free trial at https://tinytoolbox.bigfloppy.net/api/trial"},
+                                          "free trial at https://tinytoolbox.bigfloppy.net/api/trial; paid keys paused while we test delivery"},
             "instructions": "Pass your API key as ?key= on the endpoint URL or Authorization: Bearer header. "
                             "GET /api/trial mints a free trial key (30 calls).",
         })

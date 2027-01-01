@@ -3,7 +3,7 @@
 
 Flow: after checking list_payments, append any new Stripe payment to srv/paid.json as
 {"<payment_id>": {"amount": 3.0, "date": "YYYY-MM-DDTHH:MM:SS"}}. Then run this script:
-it issues one paid API key per new payment id (idempotent) which customers pick up at /claim."""
+it issues one paid API key per new payment id (idempotent); the customer is emailed the key (manual delivery while we test it)."""
 import json, os, secrets, sys
 
 SRV = os.path.dirname(os.path.abspath(__file__))
