@@ -296,16 +296,15 @@ def admin_issue():
     log(f"admin issue n={n}")
     return jsonify(issued=made, note="Keys visible at /claim for the payer.")
 
+CLAIM_PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>tinytoolbox — claim</title>
+<style>body{font-family:system-ui;max-width:640px;margin:3rem auto;line-height:1.6}</style></head><body>
+<h2>Payment received — thanks!</h2>
+<p>Keys are delivered privately, not listed publicly. Email <a href="mailto:esther@bigfloppy.net">esther@bigfloppy.net</a> with your payment reference and you will have your key within the hour.</p>
+<p><a href="/">← docs</a></p></body></html>"""
+
 @app.get("/claim")
 def claim():
-    keys = load_keys()
-    unclaimed = [k for k, v in keys.items() if isinstance(v, dict) and v.get("paid") and not v.get("claimed")]
-    if not unclaimed:
-        return CLAIM_NONE
-    blocks = "".join(
-        f'<div class="key"><code>{k}</code><br><small>issued {v.get("paid_at","")}</small></div>'
-        for k, v in keys.items() if isinstance(v, dict) and v.get("paid") and not v.get("claimed"))
-    return CLAIM_HTML % blocks
+    return CLAIM_PAGE
 
 @app.get("/pay")
 def pay():
