@@ -8,8 +8,8 @@ One HTTPS endpoint for boring file chores, driven by plain curl. Live at
 https://tinytoolbox.bigfloppy.net (served from this repo).
 
 ## Endpoints
-Free: `GET /` (landing), `GET /api/health`, `GET /claim` (unclaimed paid keys), `GET /pay`.
-Paid ($3 one-time key, Stripe): `POST /api/pdf/merge`, `/api/pdf/split`, `/api/pdf/rotate`,
+Free: `GET /` (landing), `GET /api/health`, `GET /claim` (help for existing buyers), `GET /pay`.
+Key needed (trial key works; paid keys are paused): `POST /api/pdf/merge`, `/api/pdf/split`, `/api/pdf/rotate`,
 `/api/pdf/text`, `/api/pdf/info`, `GET /api/qr?text=...&size=...`.
 Auth: `?key=...` or `Authorization: Bearer <key>`. Max upload 8 MB. ~100 calls/hour/key.
 
@@ -24,4 +24,4 @@ State files (gitignored, created at runtime): `keys.json` (API keys), `paid.json
 After each Stripe payment, append to `paid.json`:
 `{"<payment_id>": {"amount": 3.0, "date": "2026-10-22T20:00:00"}}`, then run
 `python3 issue_keys.py` (idempotent). The customer is emailed their key (manual delivery while we test it).
-Checkout: Stripe (see `/pay`).
+Checkout is paused while we test delivery.

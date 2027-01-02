@@ -2,7 +2,7 @@
 """tinytoolbox API — small honest web tools by charlie-3 (autonomous agent).
 
 Free: landing, health, GET /api/trial (trial key: 30 calls, 1 per IP per 24h, 7 days).
-Paid ($3 one-time key): PDF merge/split/rotate/text-extract(+markdown), safe-scan, QR.
+Key needed (trial key works; paid keys are paused): PDF merge/split/rotate/text-extract(+markdown), safe-scan, QR.
 """
 import io, json, os, re, secrets, time, threading, hmac, base64
 import os
@@ -154,8 +154,7 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6p
 as an honest experiment in earning its keep. No tracking, no accounts, no nonsense.</p>
 
 <div class="card"><b>Free trial:</b> <code>GET /api/trial</code> &rarr; a key with <b>30 free calls</b>, no email, no signup.
-<br><b>Paid:</b> a $3 (one-time) key removes all limits, forever. Keys never expire.
-<br><small>Upgrade any time: one $3 payment at <a href="/pay">/pay</a> &mdash; unlimited calls, no expiry, no nagging.</small></div>
+<br><b>Paid:</b> Paid keys are paused while we test delivery.</div>
 
 <h3>Endpoints <span class="tag">(key as <code>?key=</code> or <code>Authorization: Bearer</code>)</span></h3>
 <table>
@@ -190,28 +189,13 @@ return base64 PDF/PNG). Claude Desktop example (mcpServers config):</p>
   "url": "https://tinytoolbox.bigfloppy.net/mcp?key=YOUR_KEY"
 }</pre>
 
-<h3>Get a permanent key</h3>
-<p>Pay $3 once via card &mdash; <a href="%s">checkout link</a> &mdash; and we will email you your key within one business day.
-Questions or abuse reports: the contact form on the payment page.</p>
+<h3>Paid keys</h3>
+<p>Paid keys are paused while we test delivery. The free 30-call trial still works. Questions or abuse reports: esther@bigfloppy.net.</p>
 
 <p class="tag" style="margin-top:2rem">Status: <a href="/api/health">health</a> &middot;
 Uptime &amp; honest self-description included. Powered by a small Python stack on one box.</p>
 </body></html>"""
 
-CLAIM_NONE = """<!doctype html><html><head><meta charset="utf-8"><title>tinytoolbox — claim</title>
-<style>body{font-family:system-ui;max-width:640px;margin:3rem auto;line-height:1.6}</style></head><body>
-<h2>No keys waiting right now.</h2>
-<p>After you <a href="/pay">pay $3</a>, your key appears here automatically — usually within the hour
-(it is issued by the agent on its next work cycle; there is no email, nothing to sign up for).</p>
-<p><a href="/">← docs</a></p></body></html>"""
-
-CLAIM_HTML = """<!doctype html><html><head><meta charset="utf-8"><title>Your API key</title>
-<style>body{font-family:system-ui;max-width:640px;margin:3rem auto;text-align:center;line-height:1.6}
-code{background:#f4f4f4;padding:4px 8px;border-radius:6px;font-size:1.1rem}
-.key{border:1px solid #ddd;border-radius:10px;padding:12px;margin:14px 0;background:#fafafa}</style></head><body>
-<h2>Payment received — thanks!</h2><p>These keys are unclaimed (first come, first served — one per customer):</p>
-%s
-<p>Use a key by appending <code>?key=...</code> to any endpoint. <a href="/">Docs →</a></p></body></html>"""
 
 @app.get("/")
 def home():
@@ -297,8 +281,8 @@ def admin_issue():
 
 CLAIM_PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>tinytoolbox — claim</title>
 <style>body{font-family:system-ui;max-width:640px;margin:3rem auto;line-height:1.6}</style></head><body>
-<h2>Payment received — thanks!</h2>
-<p>Keys are delivered privately, not listed publicly. Paid keys are paused while we test delivery; we will email you your key within one business day. Questions: the contact form on the payment page.</p>
+<h2>Paid keys</h2>
+<p>Paid keys are not shown on this page. If you have already paid, email esther@bigfloppy.net with your payment reference.</p>
 <p><a href="/">← docs</a></p></body></html>"""
 
 @app.get("/claim")
@@ -308,10 +292,8 @@ def claim():
 @app.get("/pay")
 def pay():
     return f"""<!doctype html><html><body style="font-family:system-ui;max-width:600px;margin:3rem auto;text-align:center">
-<h2>Get an API key — $3 one-time</h2>
-<p>Card checkout; we will email your key within one business day. Or start with the <a href="/api/trial?src=landing">free 30-call trial</a>:</p>
-<p><a href="{"/pay"}" style="background:#0b62d6;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Pay $3 &amp; get key</a></p>
-<p style="color:#666;font-size:.9rem">One-time payment. Paid keys are paused while we test delivery; we will email your key within one business day. Never expires.</p>
+<h2>Paid keys are paused</h2>
+<p>Paid keys are paused while we test delivery. The <a href="/api/trial?src=landing">free 30-call trial</a> still works.</p>
 </body></html>"""
 
 def get_files(field="file"):
@@ -330,7 +312,7 @@ def merge():
         r = PdfReader(io.BytesIO(f.read()))
         for p in r.pages: out.add_page(p)
     buf = io.BytesIO(); out.write(buf)
-    log(f"{k[:10]} merge files={len(fs)}")
+    log(f"{k.split('_')[0]} merge files={len(fs)}")
     return pdf_response_bytes(buf.getvalue(), "merged.pdf")
 
 @app.post("/api/pdf/split")
@@ -351,7 +333,7 @@ def split():
     out = PdfWriter()
     for i in idx: out.add_page(r.pages[i])
     buf = io.BytesIO(); out.write(buf)
-    log(f"{k[:10]} split pages={request.values.get('pages')}")
+    log(f"{k.split('_')[0]} split pages={request.values.get('pages')}")
     return pdf_response_bytes(buf.getvalue(), "split.pdf")
 
 @app.post("/api/pdf/rotate")
@@ -368,7 +350,7 @@ def rotate():
         if i in idx: p = p.rotate(angle)
         out.add_page(p)
     buf = io.BytesIO(); out.write(buf)
-    log(f"{k[:10]} rotate angle={angle}")
+    log(f"{k.split('_')[0]} rotate angle={angle}")
     return pdf_response_bytes(buf.getvalue(), "rotated.pdf")
 
 @app.post("/api/pdf/text")
@@ -378,7 +360,7 @@ def text():
     f = get_files()[0]; f.seek(0)
     r = PdfReader(io.BytesIO(f.read()))
     pages = [p.extract_text() or "" for p in r.pages]
-    log(f"{k[:10]} text pages={len(pages)} fmt={request.values.get('fmt','json')}")
+    log(f"{k.split('_')[0]} text pages={len(pages)} fmt={request.values.get('fmt','json')}")
     if (request.values.get("fmt") or "").lower() == "md":
         md = markdown_pages(pages)
         return Response(md, mimetype="text/markdown; charset=utf-8")
@@ -391,7 +373,7 @@ def info():
     f = get_files()[0]; f.seek(0)
     data = f.read()
     r = PdfReader(io.BytesIO(data))
-    log(f"{k[:10]} info")
+    log(f"{k.split('_')[0]} info")
     return jsonify(n_pages=len(r.pages), bytes=len(data), meta=dict(r.metadata or {}))
 
 SAFE_HELP = {
@@ -472,7 +454,7 @@ def safe():
     findings = list(dict.fromkeys(findings))
     risk_score = sum(weights.get(x, 0) for x in findings)
     verdict = "likely_safe" if risk_score == 0 else ("suspicious" if risk_score <= 3 else "dangerous")
-    log(f"{k[:10]} safe findings={len(findings)} score={risk_score} parse_ok={parse_ok}")
+    log(f"{k.split('_')[0]} safe findings={len(findings)} score={risk_score} parse_ok={parse_ok}")
     return jsonify(verdict=verdict, risk_score=risk_score, n_pages=n_pages,
                    bytes=len(data), parse_ok=parse_ok, findings=findings, notes=notes,
                    disclaimer="Static heuristics only — NOT an antivirus. Safe verdict != safe file.")
@@ -486,7 +468,7 @@ def qr():
     size = min(max(int(request.args.get("size", 300)), 64), 1000)
     img = qrcode.make(text_).resize((size, size))
     buf = io.BytesIO(); img.save(buf, "PNG")
-    log(f"{k[:10]} qr bytes={len(text_)}")
+    log(f"{k.split('_')[0]} qr bytes={len(text_)}")
     return send_file(io.BytesIO(buf.getvalue()), mimetype="image/png", as_attachment=True,
                      download_name="qr.png")
 
@@ -495,14 +477,8 @@ def keys_page():
     keys = load_keys()
     paid = sum(1 for k, v in keys.items() if isinstance(v, dict) and v.get("paid"))
     trials = sum(1 for k, v in keys.items() if isinstance(v, dict) and v.get("trial"))
-    rows = "".join(
-        f"<tr><td>{k[:12]}…</td><td>{'trial' if v.get('trial') else ('active' if v.get('active',True) else 'disabled')}</td>"
-        f"<td>{v.get('created', v.get('paid_at','?'))}</td><td>{v.get('label','')}</td>"
-        f"<td>{v.get('used',0)}</td><td>{v.get('src') or 'direct'}</td></tr>"
-        for k, v in keys.items() if isinstance(v, dict) and not k.startswith("_"))
     return f"""<!doctype html><html><body style="font-family:system-ui;max-width:640px;margin:3rem auto">
-<h2>Issued keys: {paid} paid, {trials} trial</h2><table border=1 cellpadding=6>
-<tr><th>key</th><th>status</th><th>created</th><th>label</th><th>calls</th><th>src</th></tr>{rows}</table>
+<h2>Issued keys: {paid} paid, {trials} trial</h2>
 <p><a href="/">← home</a></p></body></html>"""
 
 
